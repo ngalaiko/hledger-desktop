@@ -32,7 +32,7 @@ impl<'glob, P: wax::Pattern<'glob>> Walker<'glob, P> {
                 Some(Ok(entry)) if self.matches(&entry.path()) => return Ok(Some(entry.path())),
                 Some(Err(error)) => return Err(error),
                 None => return Ok(None),
-                _ => continue,
+                Some(Ok(_)) => {}
             }
         }
     }

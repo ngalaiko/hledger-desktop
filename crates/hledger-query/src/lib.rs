@@ -2,10 +2,10 @@ pub use hledger_parser::{ParseError, Posting, Transaction};
 
 #[derive(Default)]
 pub struct Query {
-    description_filters: Vec<Filter>,
-    account_filters: Vec<Filter>,
-    status_filters: Vec<Filter>,
-    other_filters: Vec<Filter>,
+    description: Vec<Filter>,
+    account: Vec<Filter>,
+    status: Vec<Filter>,
+    other: Vec<Filter>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -20,22 +20,22 @@ impl Query {
     #[allow(clippy::missing_errors_doc)]
     pub fn parse(query: &str) -> Result<Query, Error> {
         let terms = hledger_parser::parse_query(query).map_err(Error::Parse)?;
-        let description_filters = terms
+        let description = terms
             .iter()
             .filter(|term| matches!(term.condition, hledger_parser::Condition::Description(_)))
             .map(to_filter)
             .collect::<Result<Vec<_>, _>>()?;
-        let account_filters = terms
+        let account = terms
             .iter()
             .filter(|term| matches!(term.condition, hledger_parser::Condition::Account(_)))
             .map(to_filter)
             .collect::<Result<Vec<_>, _>>()?;
-        let status_filters = terms
+        let status = terms
             .iter()
             .filter(|term| matches!(term.condition, hledger_parser::Condition::Status(_)))
             .map(to_filter)
             .collect::<Result<Vec<_>, _>>()?;
-        let other_filters = terms
+        let other = terms
             .iter()
             .filter(|term| {
                 !matches!(
@@ -48,10 +48,10 @@ impl Query {
             .map(to_filter)
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Self {
-            description_filters,
-            account_filters,
-            status_filters,
-            other_filters,
+            description,
+            account,
+            status,
+            other,
         })
     }
 
@@ -84,25 +84,14 @@ impl Query {
     }
 
     fn filter_posting(&self, posting: &Posting) -> bool {
-        (self.account_filters.is_empty()
-            || self
-                .account_filters
-                .iter()
-                .any(|f| f.filter_posting(posting)))
-            && (self.other_filters.is_empty()
-                || self.other_filters.iter().all(|f| f.filter_posting(posting)))
+        (self.account.is_empty() || self.account.iter().any(|f| f.filter_posting(posting)))
+            && (self.other.is_empty() || self.other.iter().all(|f| f.filter_posting(posting)))
     }
 
     fn filter_transaction(&self, tx: &Transaction) -> bool {
-        (self.description_filters.is_empty()
-            || self
-                .description_filters
-                .iter()
-                .any(|f| f.filter_transaction(tx)))
-            && (self.status_filters.is_empty()
-                || self.status_filters.iter().any(|f| f.filter_transaction(tx)))
-            && (self.other_filters.is_empty()
-                || self.other_filters.iter().all(|f| f.filter_transaction(tx)))
+        (self.description.is_empty() || self.description.iter().any(|f| f.filter_transaction(tx)))
+            && (self.status.is_empty() || self.status.iter().any(|f| f.filter_transaction(tx)))
+            && (self.other.is_empty() || self.other.iter().all(|f| f.filter_transaction(tx)))
     }
 }
 
@@ -314,7 +303,7 @@ mod transaction {
             .build()
             .map_err(Error::Regex)?;
         Ok(Box::new(move |tx| {
-            tx.note.as_ref().map_or(true, |note| r.is_match(note))
+            tx.note.as_ref().is_none_or(|note| r.is_match(note))
         }))
     }
 
@@ -324,7 +313,7 @@ mod transaction {
             .build()
             .map_err(Error::Regex)?;
         Ok(Box::new(move |tx| {
-            tx.code.as_ref().map_or(true, |note| r.is_match(note))
+            tx.code.as_ref().is_none_or(|code| r.is_match(code))
         }))
     }
 }

@@ -1,0 +1,24 @@
+when:
+  - event: [push, pull_request]
+    branch: master
+engine: microvm
+image: nixos
+dependencies:
+  - cargo
+  - rustc
+  - cargo-tarpaulin
+  - gcc
+  - binutils
+  - pkg-config
+  - gtk3
+  - libxcb
+  - libxkbcommon
+  - openssl
+  - wayland
+steps:
+  - name: Measure workspace coverage
+    command: |
+      set -eu
+      unset GITHUB_MIRROR_KEY_B64
+      cargo tarpaulin --ignore-tests --out Lcov
+      test -s lcov.info

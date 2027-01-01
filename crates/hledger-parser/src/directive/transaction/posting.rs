@@ -52,8 +52,8 @@ pub fn posting<'a>() -> impl Parser<'a, &'a str, Posting, extra::Full<Rich<'a, c
                         price: price.map(Box::new),
                         ..amount
                     })
-                    .map(|amount| vec![amount])
-                    .unwrap_or_default(),
+                    .into_iter()
+                    .collect(),
                 assertion,
             },
         )

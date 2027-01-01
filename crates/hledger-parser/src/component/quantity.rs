@@ -49,7 +49,7 @@ pub fn quantity<'a>() -> impl Parser<'a, &'a str, Decimal, extra::Full<Rich<'a, 
                                     span,
                                     "unexpected thousands separator: {token}",
                                 ));
-                            };
+                            }
                         }
                     }
                 } else {

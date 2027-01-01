@@ -125,7 +125,7 @@ impl InnerWatcher {
                             Ok(parsed_journal) => {
                                 let mut journal_guard = journal_clone.lock_arc().await;
                                 if path == path_clone {
-                                    let old_paths = journal_guard.as_ref().map(|j| j.includes().collect::<HashSet<_>>()).unwrap_or_default();
+                                    let old_paths = journal_guard.iter().flat_map(hledger_journal::Journal::includes).collect::<HashSet<_>>();
                                     let new_paths = parsed_journal.includes().collect::<HashSet<_>>();
                                     let to_watch = new_paths.difference(&old_paths).cloned().collect::<Vec<_>>();
                                     if !to_watch.is_empty() {

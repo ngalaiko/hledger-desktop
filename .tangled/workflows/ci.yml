@@ -1,0 +1,30 @@
+when:
+  - event: [push, pull_request]
+    branch: master
+engine: microvm
+image: nixos
+dependencies:
+  - cargo
+  - rustc
+  - gcc
+  - binutils
+  - rustfmt
+  - clippy
+  - pkg-config
+  - gtk3
+  - libxcb
+  - libxkbcommon
+  - openssl
+  - wayland
+environment:
+  CARGO_TERM_COLOR: always
+  CARGO_PROFILE_DEV_DEBUG: '0'
+steps:
+  - name: Rust checks
+    command: |
+      unset GITHUB_MIRROR_KEY_B64
+      status=0
+      cargo fmt --all -- --check || status=1
+      cargo test || status=1
+      cargo clippy -- -D warnings || status=1
+      exit "$status"
